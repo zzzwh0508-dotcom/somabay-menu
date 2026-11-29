@@ -1679,10 +1679,10 @@ function goSheetHtml(g){
   const parent=g.at?goById(g.at):null;
   const row=(k,v)=>v?`<div class="gs-r"><span class="k">${k}</span><span class="v">${esc(v)}</span></div>`:'';
   return `<div class="gs-top"><span class="gs-z z${g.zone}">${esc(g.zone===4?z.t:(g.dist||z.t))}</span><button type="button" class="gs-x" data-gclose aria-label="关上">${ic('x')}</button></div>
-  <div class="gs-n">${esc(g.cn)}</div><div class="gs-w">${esc(g.what)}</div><div class="gs-b">${g.call?`<a class="btn gs-call" href="tel:${esc(car.tel16390||'16390')}">${ic('phone','sm')}拨 16390 叫车</a>`:''}${g.ll&&GO_FRAMED?`<button type="button" class="btn gs-nav" data-copynav="${goNav(g)}">${ic("pin","sm")}复制导航链接</button><div class="gs-s">这个页面是在 App 里面打开的，按钮跳不出去。复制后打开 Safari 粘贴，就会进谷歌地图导航。</div>`:""}${g.ll&&!GO_FRAMED?`<a class="btn gs-nav" href="${goNav(g)}" target="_blank" rel="noopener">${ic('pin','sm')}谷歌地图导航${g.mode==='driving'?'（看坐车路线）':'（走路）'}</a>`:''}</div>
+  <div class="gs-n">${esc(g.cn)}</div><div class="gs-w">${esc(g.what)}</div><div class="gs-b">${g.call?`<a class="btn gs-call" href="tel:${esc(car.tel16390||'16390')}">${ic('phone','sm')}拨 16390 叫专车（付费）</a>`:''}${g.ll&&GO_FRAMED?`<button type="button" class="btn gs-nav" data-copynav="${goNav(g)}">${ic("pin","sm")}复制导航链接</button><div class="gs-s">这个页面是在 App 里面打开的，按钮跳不出去。复制后打开 Safari 粘贴，就会进谷歌地图导航。</div>`:""}${g.ll&&!GO_FRAMED?`<a class="btn gs-nav" href="${goNav(g)}" target="_blank" rel="noopener">${ic('pin','sm')}谷歌地图导航${g.mode==='driving'?'（看坐车路线）':'（走路）'}</a>`:''}</div>
   <div class="gs-t">${row('怎么去',g.how)}${row('多少钱',g.price)}${row('几点',g.time)}</div>
   ${g.tip?`<div class="gs-tip">${esc(g.tip)}</div>`:''}${g.mode==='driving'&&g.gname?`<div class="gs-drv"><span class="k">叫车时说、给司机看</span><b>${esc(g.gname)}, Soma Bay</b></div>`:''}<div class="gs-b">${tels}</div>
-  ${g.call?`<div class="gs-s">打不通就请前台叫车；车费上车前问 How much?</div>`:''}
+  ${g.call?`<div class="gs-s">16390 是索马湾的收费专车，不是免费接驳车。打不通就请前台叫出租车；上车前先问 How much?</div>`:''}
   ${near.length?`<div class="gs-near"><span class="k">这一片还有</span>${near.map(x=>`<button type="button" class="gs-chip" data-gi="${x.id}">${esc(x.cn)}</button>`).join('')}</div>`:''}
   ${parent?`<div class="gs-near"><span class="k">在</span><button type="button" class="gs-chip" data-gi="${parent.id}">${esc(parent.cn)}</button></div>`:''}
   ${g.src?`<div class="gs-src">来源：${esc(g.src)}</div>`:''}`}
@@ -1712,8 +1712,8 @@ function shuttleCard(link){const s=shuttleNow();
 function gov(){const t=cairoNow(), L=goList(), P=D.plan||[], s=shuttleNow(), car=goCar(); goSel=null; setTimeout(goMapInit,0);
   const sBig=s.on?s.big:(t.h!=null&&t.h<8?'8:00 开':'今天停了'), sSub=s.on?`${hhmm(s.ss)} 停 · 半小时一班`:'明早 8:00 开';
   const top=`<div class="gtop">
-    <button type="button" class="gt" data-gi="shuttle"><span class="l">接驳车</span><b class="${s.on?'on':''}">${esc(sBig)}</b><span class="s">${esc(sSub)}</span></button>
-    <a class="gt gt-call" href="tel:${esc(car.tel16390||'16390')}"><span class="l">${ic('phone','sm')}叫车</span><b>拨 16390</b><span class="s">打不通找前台</span></a></div>`;
+    <button type="button" class="gt" data-gi="shuttle"><span class="l">免费接驳车</span><b class="${s.on?'on':''}">${esc(sBig)}</b><span class="s">${esc(sSub)}</span></button>
+    <a class="gt gt-call" href="tel:${esc(car.tel16390||'16390')}"><span class="l">${ic('phone','sm')}叫专车 · 要付钱</span><b>拨 16390</b><span class="s">或请前台叫出租车</span></a></div>`;
   const legend=`<div class="gleg">${[1,2,3].map(z=>`<button type="button" class="gl z${z}" data-gz="${z}"><i></i>${GZ[z].t}</button>`).join('')}</div>`;
   const card=g=>`<button type="button" class="gc z${g.zone}" data-gi="${g.id}"><span class="gc-1"><b>${esc(g.cn)}</b>${g.zone<4?`<span class="gc-d">${esc(g.dist)}</span>`:''}</span><span class="gc-2">${esc(g.what)}</span><span class="gc-3">${esc(g.pt||'')}</span></button>`;
   const group=z=>{const gs=L.filter(g=>g.zone===z);return gs.length?`<h3 id="gz${z}" class="gh z${z}">${GZ[z].t}<span class="a">${GZ[z].a}</span></h3><div class="list gcl">${gs.map(card).join('')}</div>`:''};
