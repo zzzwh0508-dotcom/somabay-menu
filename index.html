@@ -1607,6 +1607,31 @@ function goShuttle(){const s=shuttleNow();
     call:true,tip:'去码头、超市用不上它：走路 15–20 分钟，或拨 16390 叫车',src:'车站牌子'}}
 /* 估字宽，给图上的地名框定宽度 */
 function goTW(s,fs){let w=0;for(const c of String(s))w+=/[⺀-鿿＀-￯]/.test(c)?fs:/[0-9]/.test(c)?fs*.58:c===' '?fs*.28:c==='·'?fs*.34:c==='–'?fs*.56:fs*.6;return w}
+function goMapSvg(){
+  const L=goList(), [cx,cy]=GO_C;
+  const selPin=goSel==null?null:(()=>{const g=goById(goSel);return g&&(g.at||g.id)})();
+  const pin=g=>{const [x,y]=g.map, w=Math.round(Math.max(goTW(g.pin,17),goTW(g.dist,15))+26), h=52, on=selPin===g.id;
+    return `<g class="gp z${g.zone}${on?' on':''}" data-gi="${g.id}" role="button" tabindex="0" aria-label="${esc(g.pin)}，${esc(g.dist)}">
+      <rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="12"/>
+      <text class="n" x="${x}" y="${y-9}">${esc(g.pin)}</text><text class="d" x="${x}" y="${y+14}">${esc(g.dist)}</text></g>`};
+  const pins=L.filter(g=>g.map).sort((a,b)=>(a.id===selPin)-(b.id===selPin)).map(pin).join('');
+  const land='M0 70 C60 62 120 50 170 52 C215 54 250 60 290 56 C318 54 340 70 348 98 C356 130 356 170 348 210 C340 248 322 280 300 300 C284 316 272 336 262 360 C248 394 230 424 214 456 C204 478 196 508 190 540 L0 540 Z';
+  return `<svg class="gsvg" viewBox="0 0 360 540" role="group" aria-label="索马湾示意图：点地名看详情">
+  <defs><clipPath id="gLand"><path d="${land}"/></clipPath></defs>
+  <rect width="360" height="540" class="g-sea"/>
+  <path d="${land}" class="g-z3"/>
+  <g clip-path="url(#gLand)"><circle cx="${cx}" cy="${cy}" r="${GO_R2}" class="g-z2"/><circle cx="${cx}" cy="${cy}" r="${GO_R1}" class="g-z1"/></g>
+  <path d="${land}" class="g-coast"/>
+  <path d="M244 46 L352 4" class="g-jetty"/>
+  <path d="M326 118 C342 150 344 190 334 226 C324 256 304 266 276 270" class="g-walk"/>
+  <text x="338" y="400" class="g-seat">红</text><text x="338" y="422" class="g-seat">海</text>
+  <text x="352" y="532" class="g-note">示意图，不按比例</text>
+  <g class="gp me" aria-label="喜来登，你们住这"><rect x="${cx-46}" y="${cy-26}" width="92" height="52" rx="12"/><text class="n" x="${cx}" y="${cy-9}">喜来登</text><text class="d" x="${cx}" y="${cy+14}">你们住这</text></g>
+  ${pins}</svg>`}
+let goFB=false;
+const GO_PUB='https://zzzwh0508-dotcom.github.io/somabay-menu/#go';
+function goFbHtml(){return goMapSvg()+`<div class="gmfail">这里显示不了真地图，先看这张示意图。要看能放大的真地图，<a href="${GO_PUB}" target="_blank" rel="noopener">点这里用浏览器打开</a>。每个地方点开都有“谷歌地图导航”按钮。</div>`}
+function goToFB(el){goFB=true;if(goLM){try{goLM.remove()}catch(e){}goLM=null}el=el||document.getElementById('gMap');if(!el)return;el.classList.remove('gmap');el.innerHTML=goFbHtml();const b=document.querySelector('.gmbtn');if(b)b.hidden=true;const h=document.querySelector('.ghint');if(h)h.textContent='点图上的地名，看怎么去、多少钱、几点开，里面有导航按钮'}
 let goLM=null, goMk={};
 function goNav(g){return `https://www.google.com/maps/dir/?api=1&destination=${g.ll[0]},${g.ll[1]}&travelmode=${g.mode||'walking'}`}
 function goLoadL(cb){if(window.L&&window.L.map)return cb(true);
@@ -1616,12 +1641,12 @@ function goLoadL(cb){if(window.L&&window.L.map)return cb(true);
 function goPinHtml(g,me){const on=!me&&goSel===g.id;
   return me?`<div class="lp me side-l"><i></i><span class="t"><b>喜来登</b><small>你们住这</small></span></div>`
    :`<div class="lp z${g.zone} side-${g.side||'r'}${on?' on':''}"><i></i><span class="t"><b>${esc(g.pin||g.cn)}</b><small>${esc(g.dist)}</small></span></div>`}
-function goMapInit(){const el=document.getElementById('gMap'); if(!el) return;
-  goLoadL(ok=>{if(!ok||!document.getElementById('gMap')){el.innerHTML='<div class="gmfail">地图没加载出来（可能没网）。下面每个地方都有“导航”按钮，点了用谷歌地图走。</div>';return}
+function goMapInit(){const el=document.getElementById('gMap'); if(!el) return; goFB=false; const t0=setTimeout(()=>{if(!window.L||!window.L.map)goToFB(el)},10000);
+  goLoadL(ok=>{clearTimeout(t0);if(!document.getElementById('gMap'))return; if(!ok){goToFB(el);return} goFB=false;
     if(goLM){try{goLM.remove()}catch(e){} goLM=null}
     const Lf=window.L, sh=D.sheraton||[26.846229,33.996973];
     goLM=Lf.map(el,{zoomControl:true,attributionControl:true,tap:true}).setView(sh,15);
-    Lf.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,subdomains:'abc',attribution:'© OpenStreetMap'}).addTo(goLM);
+    let bad=0,good=0;const tl=Lf.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,subdomains:'abc',attribution:'© OpenStreetMap'});tl.on('tileerror',()=>{if(++bad>=2&&!good)goToFB(el)});tl.on('tileload',()=>{good++});tl.addTo(goLM);setTimeout(()=>{if(!good&&!goFB)goToFB(el)},7000);
     goMk={};
     goMk._me=Lf.marker(sh,{icon:Lf.divIcon({className:'lpw',html:goPinHtml(null,true),iconSize:[0,0]}),zIndexOffset:1000}).addTo(goLM);
     const pts=[sh];
@@ -1629,7 +1654,7 @@ function goMapInit(){const el=document.getElementById('gMap'); if(!el) return;
       m.on('click',()=>goOpen(g.id,true)); goMk[g.id]=m; if(g.zone<=2||g.id==='spa') pts.push(g.ll)});
     goLM.fitBounds(pts,{paddingTopLeft:[70,60],paddingBottomRight:[70,50]});
     setTimeout(()=>{try{goLM.invalidateSize()}catch(e){}},200)})}
-function goMapMark(){if(!goLM||!window.L)return;const sel=goSel&&goById(goSel), tid=sel&&(sel.at||sel.id);
+function goMapMark(){if(goFB){const m=document.getElementById('gMap');if(m)m.innerHTML=goFbHtml();return}if(!goLM||!window.L)return;const sel=goSel&&goById(goSel), tid=sel&&(sel.at||sel.id);
   goList().forEach(g=>{const m=goMk[g.id];if(m){m.setIcon(window.L.divIcon({className:'lpw',html:goPinHtml(g),iconSize:[0,0]}));m.setZIndexOffset(g.id===tid?900:0)}});
   const t=tid&&goById(tid); if(t&&t.ll) goLM.panTo(t.ll,{animate:true})}
 function goMapView(k){if(!goLM)return;const sh=D.sheraton;
