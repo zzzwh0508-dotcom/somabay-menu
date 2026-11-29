@@ -1628,7 +1628,9 @@ function goMapSvg(){
   <text x="352" y="532" class="g-note">示意图，不按比例</text>
   <g class="gp me" aria-label="喜来登，你们住这"><rect x="${cx-46}" y="${cy-26}" width="92" height="52" rx="12"/><text class="n" x="${cx}" y="${cy-9}">喜来登</text><text class="d" x="${cx}" y="${cy+14}">你们住这</text></g>
   ${pins}</svg>`}
-let goFB=false;
+let goFB=false; const GO_FRAMED=(()=>{try{return window.top!==window.self}catch(e){return true}})();
+function goCopy(t,msg){const ok=()=>note(msg);try{navigator.clipboard.writeText(t).then(ok,()=>{prompt("长按全选复制：",t)})}catch(e){prompt("长按全选复制：",t)}}
+
 const GO_PUB='https://zzzwh0508-dotcom.github.io/somabay-menu/#go';
 function goFbHtml(){return goMapSvg()+`<div class="gmfail">这里显示不了真地图，先看这张示意图。要看能放大的真地图，<a href="${GO_PUB}" target="_blank" rel="noopener">点这里用浏览器打开</a>。每个地方点开都有“谷歌地图导航”按钮。</div>`}
 function goToFB(el){goFB=true;if(goLM){try{goLM.remove()}catch(e){}goLM=null}el=el||document.getElementById('gMap');if(!el)return;el.classList.remove('gmap');el.innerHTML=goFbHtml();const b=document.querySelector('.gmbtn');if(b)b.hidden=true;const h=document.querySelector('.ghint');if(h)h.textContent='点图上的地名，看怎么去、多少钱、几点开，里面有导航按钮'}
@@ -1673,7 +1675,7 @@ function goSheetHtml(g){
   return `<div class="gs-top"><span class="gs-z z${g.zone}">${esc(g.zone===4?z.t:(g.dist||z.t))}</span><button type="button" class="gs-x" data-gclose aria-label="关上">${ic('x')}</button></div>
   <div class="gs-n">${esc(g.cn)}</div><div class="gs-w">${esc(g.what)}</div>
   <div class="gs-t">${row('怎么去',g.how)}${row('多少钱',g.price)}${row('几点',g.time)}</div>
-  <div class="gs-b">${g.ll?`<a class="btn gs-nav" href="${goNav(g)}" target="_blank" rel="noopener">${ic('pin','sm')}谷歌地图导航${g.mode==='driving'?'（开车路线）':'（走路）'}</a>`:''}${g.call?`<a class="btn gs-call" href="tel:${esc(car.tel16390||'16390')}">${ic('phone','sm')}拨 16390 叫车</a>`:''}${tels}</div>
+  <div class="gs-b">${g.ll&&GO_FRAMED?`<button type="button" class="btn gs-nav" data-copynav="${goNav(g)}">${ic("pin","sm")}复制导航链接</button><div class="gs-s">这个页面在 Claude 里打开，按钮跳不出去。复制后打开 Safari 粘贴，就会进谷歌地图导航；或者换用下面的公开链接。</div>`:""}${g.ll&&!GO_FRAMED?`<a class="btn gs-nav" href="${goNav(g)}" target="_blank" rel="noopener">${ic('pin','sm')}谷歌地图导航${g.mode==='driving'?'（开车路线）':'（走路）'}</a>`:''}${g.call?`<a class="btn gs-call" href="tel:${esc(car.tel16390||'16390')}">${ic('phone','sm')}拨 16390 叫车</a>`:''}${tels}</div>
   ${g.call?`<div class="gs-s">打不通就请前台叫车；车费上车前问 How much?</div>`:''}
   ${g.tip?`<div class="gs-tip">${esc(g.tip)}</div>`:''}
   ${near.length?`<div class="gs-near"><span class="k">这一片还有</span>${near.map(x=>`<button type="button" class="gs-chip" data-gi="${x.id}">${esc(x.cn)}</button>`).join('')}</div>`:''}
@@ -1692,6 +1694,8 @@ function goClose(){goSel=null;const s=$('#gSheet');if(s)s.hidden=true;const sp=$
 document.addEventListener('click',ev=>{if(!document.getElementById('gSheet'))return;
   if(ev.target.closest('[data-gclose]')){goClose();return}
   const p=ev.target.closest('[data-gi]'); if(p){ev.preventDefault();goOpen(p.dataset.gi,!!p.closest('#gMap'));return}
+  const cn=ev.target.closest('[data-copynav]'); if(cn){goCopy(cn.dataset.copynav,'导航链接已复制。打开 Safari，地址栏粘贴，回车。');return}
+  const cp=ev.target.closest('[data-copypub]'); if(cp){goCopy(GO_PUB,'网址已复制。打开 Safari，地址栏粘贴，回车。');return}
   const v=ev.target.closest('[data-gview]'); if(v){goMapView(v.dataset.gview);return}
   const z=ev.target.closest('[data-gz]'); if(z){const e=document.getElementById('gz'+z.dataset.gz);if(e)e.scrollIntoView({behavior:'smooth',block:'start'});return}
   const s=document.getElementById('gSheet'); if(!s.hidden&&!ev.target.closest('#gSheet,#gMap,a,button,input')) goClose()});
@@ -1710,7 +1714,7 @@ function gov(){const t=cairoNow(), L=goList(), P=D.plan||[], s=shuttleNow(), car
   const group=z=>{const gs=L.filter(g=>g.zone===z);return gs.length?`<h3 id="gz${z}" class="gh z${z}">${GZ[z].t}<span class="a">${GZ[z].a}</span></h3><div class="list gcl">${gs.map(card).join('')}</div>`:''};
   const plan=P.length?`<h3 class="gh">这几天的安排</h3><div class="list">${P.map(([d,items])=>{const on=d===t.ymd;return `<div class="gpl${on?' on':''}"><div class="d">${+d.slice(5,7)} 月 ${+d.slice(8,10)} 日${on?' · 今天':''}</div>${(Array.isArray(items)?items:[items]).map(x=>`<div class="i">${esc(x)}</div>`).join('')}</div>`}).join('')}</div>`:'';
   const apps=(car.apps||[]).length?`<h3 class="gh">叫车的其他办法</h3><div class="list">${car.apps.map(([n,d,u])=>`<a class="gapp" href="${esc(u)}" target="_blank" rel="noopener"><b>${esc(n)}</b><span>${esc(d)}</span></a>`).join('')}</div>`:'';
-  return `<div class="gpage">${top}
+  return `<div class="gpage">${GO_FRAMED?`<div class="gmfail" style="background:var(--warn-soft,#fbeee0);border-radius:12px;margin-bottom:10px"><b>在 Claude 里打开，地图和导航按钮用不了。</b>点下面按钮复制网址，粘到 Safari 打开就全能用。<button type="button" class="btn" data-copypub="1" style="display:block;width:100%;margin-top:8px;min-height:48px">复制网址</button></div>`:""}${top}
   <div class="gmapc">${legend}<div id="gMap" class="gmap"></div><div class="gmbtn"><button type="button" class="btn ghost" data-gview="near">酒店附近</button><button type="button" class="btn ghost" data-gview="all">看全部</button><button type="button" class="btn ghost" data-gview="me">我在哪</button></div><div class="ghint">两指放大缩小。点地名看怎么去、多少钱、几点开，里面有导航按钮</div></div>
   ${[1,2,3,4].map(group).join('')}
   ${plan}${apps}
